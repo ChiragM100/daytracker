@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Two-Lane Day</title>
+<meta name="description" content="Timebox planner with separate work and personal lanes, daily wins and weekly goals.">
+<meta name="theme-color" content="#2b52c4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Two-Lane Day">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Shown until firebase-config.js is filled in -->
+<section class="gate wrap" id="setup" hidden>
+  <div class="card">
+    <h1><span class="mark" aria-hidden="true"><i></i><i></i></span>Almost there</h1>
+    <p>This copy of Two-Lane Day isn't connected to Firebase yet. Paste your Firebase web config into <b>firebase-config.js</b> (step 1 in the README), upload it, and reload this page.</p>
+  </div>
+</section>
+
+<!-- Sign-in -->
+<section class="gate wrap" id="auth" hidden>
+  <form class="card" id="auth-form">
+    <h1><span class="mark" aria-hidden="true"><i></i><i></i></span>Two-Lane Day</h1>
+    <p>Sign in to see the same plan on your phone and laptop.</p>
+    <button type="button" class="btn primary" id="auth-google">Continue with Google</button>
+    <div class="or">or use email</div>
+    <label class="field"><span>Email</span><input type="email" id="auth-email" autocomplete="email" required></label>
+    <label class="field"><span>Password</span><input type="password" id="auth-pass" autocomplete="current-password" minlength="6" required></label>
+    <div class="sheet-acts">
+      <button type="submit" class="btn primary" id="auth-signin">Sign in</button>
+      <button type="button" class="btn" id="auth-create">Create account</button>
+      <span class="sp"></span>
+      <button type="button" class="linkbtn" id="auth-reset">Forgot password?</button>
+    </div>
+    <div class="err" id="auth-err" aria-live="polite"></div>
+  </form>
+</section>
+
+<div id="app" hidden>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i></span>Two-Lane Day</div>
+    <nav class="tabs" role="tablist" aria-label="View">
+      <button id="tab-day" role="tab" data-act="view" data-v="day" aria-selected="true">Day</button>
+      <button id="tab-week" role="tab" data-act="view" data-v="week" aria-selected="false">Week</button>
+    </nav>
+    <div class="status" id="status" data-s="connecting"><i></i><span id="status-text">Connecting…</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="banner"></div>
+
+  <section class="view" id="view-day">
+    <div class="dayhead">
+      <h1 id="day-label">Today</h1>
+      <span class="pill" id="day-rel">Today</span>
+      <div class="navgrp">
+        <button class="btn small" data-act="day-shift" data-n="-1" aria-label="Previous day">←</button>
+        <button class="btn small" data-act="day-today">Today</button>
+        <button class="btn small" data-act="day-shift" data-n="1" aria-label="Next day">→</button>
+        <button class="btn small primary" data-act="new">+ Timebox</button>
+      </div>
+    </div>
+
+    <div class="wins">
+      <div class="win work">
+        <div class="lbl" id="win-work-lbl">Work win</div>
+        <div class="row">
+          <input type="checkbox" class="tick" id="win-work-done" aria-label="Work win done">
+          <input type="text" id="win-work-text" placeholder="The one work result that makes this day a success" maxlength="140">
+        </div>
+        <select id="win-work-link" aria-label="Weekly goal this serves"></select>
+      </div>
+      <div class="win life">
+        <div class="lbl" id="win-life-lbl">Personal win</div>
+        <div class="row">
+          <input type="checkbox" class="tick" id="win-life-done" aria-label="Personal win done">
+          <input type="text" id="win-life-text" placeholder="The one personal thing you will not push to tomorrow" maxlength="140">
+        </div>
+        <select id="win-life-link" aria-label="Weekly goal this serves"></select>
+      </div>
+    </div>
+
+    <div class="daygrid">
+      <div class="tl" id="timeline"></div>
+      <aside class="side" id="side"></aside>
+    </div>
+  </section>
+
+  <section class="view" id="view-week" hidden>
+    <div class="weekhead">
+      <h1 id="week-label">This week</h1>
+      <div class="navgrp">
+        <button class="btn small" data-act="week-shift" data-n="-7" aria-label="Previous week">←</button>
+        <button class="btn small" data-act="week-this">This week</button>
+        <button class="btn small" data-act="week-shift" data-n="7" aria-label="Next week">→</button>
+      </div>
+    </div>
+    <div class="weekgoals">
+      <div class="card gcard work">
+        <h3>Work goals this week <small id="wg-work-count"></small></h3>
+        <ul class="list" id="wg-work"></ul>
+        <form class="gform" id="gf-work"><input id="gi-work" type="text" placeholder="e.g. Ship the Q1 budget proposal" maxlength="120" aria-label="New work goal"><button class="btn" type="submit">Add</button></form>
+      </div>
+      <div class="card gcard life">
+        <h3>Personal goals this week <small id="wg-life-count"></small></h3>
+        <ul class="list" id="wg-life"></ul>
+        <form class="gform" id="gf-life"><input id="gi-life" type="text" placeholder="e.g. Exercise 4 times" maxlength="120" aria-label="New personal goal"><button class="btn" type="submit">Add</button></form>
+      </div>
+    </div>
+    <div class="twocol">
+      <div class="card">
+        <h3>Work–life balance <small>planned vs done, per day</small></h3>
+        <div class="legend">
+          <span><i style="background:var(--work)"></i>Work done</span>
+          <span><i style="background:var(--work-edge)"></i>Work planned</span>
+          <span><i style="background:var(--life)"></i>Personal done</span>
+          <span><i style="background:var(--life-edge)"></i>Personal planned</span>
+        </div>
+        <div class="bal" id="balance"></div>
+      </div>
+      <div class="side">
+        <div class="card" id="watch"></div>
+        <div class="card">
+          <h3>Your day</h3>
+          <div class="setrow"><label for="set-start">Day starts</label><select id="set-start"></select></div>
+          <div class="setrow"><label for="set-end">Day ends</label><select id="set-end"></select></div>
+          <div class="setrow"><label for="set-remind">Nightly planning time</label><input type="time" id="set-remind" step="900"></div>
+          <p class="note">After this time the app shows a banner when tomorrow has no plan, and your phone gets a notification (see below).</p>
+        </div>
+        <div class="card" id="notify"></div>
+        <div class="card">
+          <h3>Account</h3>
+          <p class="note" id="acct-email"></p>
+          <div class="acts">
+            <button class="btn small" data-act="ics">Calendar reminders (.ics)</button>
+            <button class="btn small" data-act="signout">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="overlay" id="editor" hidden>
+  <form class="sheet" id="ed-form" role="dialog" aria-modal="true" aria-labelledby="ed-heading">
+    <h2 id="ed-heading">New timebox</h2>
+    <label class="field"><span>What will you do?</span><input type="text" id="ed-title" maxlength="140" autocomplete="off"></label>
+    <div class="seg" role="radiogroup" aria-label="Lane">
+      <label class="w"><input type="radio" name="ed-cat" id="ed-cat-work" value="work">Work</label>
+      <label class="l"><input type="radio" name="ed-cat" id="ed-cat-life" value="life">Personal</label>
+    </div>
+    <div class="frow">
+      <label class="field"><span>Date</span><input type="date" id="ed-date"></label>
+      <label class="field"><span>Start</span><input type="time" id="ed-start" step="900"></label>
+    </div>
+    <div class="frow">
+      <label class="field"><span>Length</span>
+        <select id="ed-dur"><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label>
+      <label class="field"><span>Serves weekly goal</span><select id="ed-goal"></select></label>
+    </div>
+    <label class="checkline"><input type="checkbox" id="ed-unsched"> No time yet (keep it in the unscheduled list)</label>
+    <label class="checkline"><input type="checkbox" id="ed-frog"> Do this first: it's the one I'm most likely to avoid</label>
+    <div class="err" id="ed-err" aria-live="polite"></div>
+    <div class="sheet-acts">
+      <button type="submit" class="btn primary">Save</button>
+      <button type="button" class="btn" data-act="ed-cancel">Cancel</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="ed-move" data-act="ed-move">Move to next day</button>
+      <button type="button" class="btn danger" id="ed-del" data-act="ed-del" data-confirm="Delete?">Delete</button>
+    </div>
+  </form>
+</div>
+
+<script type="module" src="app.js"></script>
+<script>
+  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+</body>
+</html>

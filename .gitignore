@@ -1,0 +1,4 @@
+# Never upload the Firebase service-account key. It goes in a GitHub secret only.
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+node_modules/
