@@ -13,4 +13,4 @@ export const firebaseConfig = {
 
 // Step 3 of the README: your GitHub Pages address, e.g. "https://yourname.github.io/two-lane-day/".
 // Used as the link in calendar and phone reminders.
-export const APP_URL = "";
+export const APP_URL = "https://chiragm100.github.io/daytracker/";
